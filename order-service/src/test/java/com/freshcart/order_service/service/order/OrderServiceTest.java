@@ -2,6 +2,7 @@ package com.freshcart.order_service.service.order;
 
 import com.freshcart.order_service.data.request.OrderItemRequest;
 import com.freshcart.order_service.data.request.OrderRequest;
+import com.freshcart.order_service.data.response.OrderPlacedEvent;
 import com.freshcart.order_service.entity.delivery.DeliverySlotEntity;
 import com.freshcart.order_service.entity.order.OrderStatus;
 import com.freshcart.order_service.entity.product.ProductEntity;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.stubbing.OngoingStubbing;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -43,6 +45,7 @@ public class OrderServiceTest {
     @Mock
     private DeliverySlotRepository deliverySlotRepository;
 
+    @Mock private ApplicationEventPublisher eventPublisher;
     @Test
     public void createOrder_throwsWhenSlotIsFull() {
         OrderItemRequest orderItemRequest = new OrderItemRequest(1, 1);
@@ -62,6 +65,7 @@ public class OrderServiceTest {
         var ex = assertThrows(CustomException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("Slot is Full", ex.getMessage());
         System.out.println(ex.getMessage());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
@@ -120,6 +124,7 @@ public class OrderServiceTest {
         orderService.createOrder(orderRequest, email);
         verify(orderRepository).save(any());
         assertEquals(0, product.getStock());
+        verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
         System.out.println(product.getStock());
     }
 
@@ -150,6 +155,7 @@ public class OrderServiceTest {
         assertEquals("Not enough products in stock", ex.getMessage());
         verify(orderRepository, never()).save(any());
         assertEquals(1, product.getStock());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
 
