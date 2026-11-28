@@ -3,7 +3,9 @@ package com.freshcart.order_service.service.order;
 import com.freshcart.order_service.data.request.OrderItemRequest;
 import com.freshcart.order_service.data.request.OrderRequest;
 import com.freshcart.order_service.data.response.OrderItemResponse;
+import com.freshcart.order_service.data.response.OrderPlacedEvent;
 import com.freshcart.order_service.data.response.OrderResponse;
+import com.freshcart.order_service.data.utils.IdLong;
 import com.freshcart.order_service.data.utils.IdName;
 import com.freshcart.order_service.entity.delivery.DeliverySlotEntity;
 import com.freshcart.order_service.entity.order.OrderEntity;
@@ -20,7 +22,7 @@ import com.freshcart.order_service.repository.user.UserRepository;
 import jakarta.validation.ValidationException;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,7 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final DeliverySlotRepository deliverySlotRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     //<editor-fold desc="Create Order">
     @Transactional
@@ -80,7 +83,11 @@ public class OrderService {
         order.setOrderItems(orderItems);
 
         orderRepository.save(order);
+        List<IdLong> orderItemForPlaceEvent = orderItems.stream().map(
+                m -> new IdLong(m.getProduct().getId(), m.getQuantity())
+        ).toList();
 
+        eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(),orderSlot.getId(),orderItemForPlaceEvent));
         return new OrderResponse(order.getId(), order.getOrderStatus(), totalPrice);
     }
 

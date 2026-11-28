@@ -1,20 +1,22 @@
 services:
   order-service:
-     build:
+    build:
       context: ./order-service
       dockerfile: Dockerfile
 
-     depends_on:
-        postgres:
-          condition: service_healthy
-
-     environment:
-        SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freshcart
-        SPRING_DATASOURCE_USERNAME: freshcart
-        SPRING_DATASOURCE_PASSWORD: ${password}
-        JWT_SECRET: ${JWT_SECRET}
-     ports:
-       - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freshcart
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9093
+      SPRING_DATASOURCE_USERNAME: freshcart
+      SPRING_DATASOURCE_PASSWORD: ${password}
+      JWT_SECRET: ${JWT_SECRET}
+    ports:
+      - "8080:8080"
   postgres:
     image: postgres:16
     environment:
@@ -22,37 +24,49 @@ services:
       POSTGRES_USER: freshcart
       POSTGRES_PASSWORD: ${password}
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U freshcart -d freshcart"]
+      test: [ "CMD-SHELL", "pg_isready -U freshcart -d freshcart" ]
       interval: 5s
       timeout: 5s
       retries: 5
     ports:
       - "5432:5432"
 
+  kafka-ui:
+    container_name: kafka-ui
+    image: provectuslabs/kafka-ui:v0.7.2
+    ports:
+      - 8081:8080
+    environment:
+      KAFKA_CLUSTERS_0_NAME: 'freshCart'
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093
+    depends_on:
+      kafka:
+        condition: service_healthy
+
   kafka:
-      image: apache/kafka-native:4.4.0
-      healthcheck:
-        test: "bash -c 'echo > /dev/tcp/127.0.0.1/9092; exit $?;'"
-        interval: 30s
-        timeout: 10s
-        retries: 3
-        start_period: 30s
-      ports:
-        - "9092:9092"
-      environment:
-        # Configure listeners for both docker and host communication
-        KAFKA_LISTENERS: CONTROLLER://localhost:9091,HOST://0.0.0.0:9092,DOCKER://0.0.0.0:9093
-        KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:9093
-        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,DOCKER:PLAINTEXT,HOST:PLAINTEXT
+    image: apache/kafka-native:4.4.0
+    healthcheck:
+      test: "bash -c 'echo > /dev/tcp/127.0.0.1/9092; exit $?;'"
+      interval: 5s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    ports:
+      - "9092:9092"
+    environment:
+      # Configure listeners for both docker and host communication
+      KAFKA_LISTENERS: CONTROLLER://localhost:9091,HOST://0.0.0.0:9092,DOCKER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,DOCKER:PLAINTEXT,HOST:PLAINTEXT
 
-        # Settings required for KRaft mode
-        KAFKA_NODE_ID: 1
-        KAFKA_PROCESS_ROLES: broker,controller
-        KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-        KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9091
+      # Settings required for KRaft mode
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9091
 
-        # Listener to use for broker-to-broker communication
-        KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+      # Listener to use for broker-to-broker communication
+      KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
 
-        # Required for a single node cluster
-        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      # Required for a single node cluster
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
