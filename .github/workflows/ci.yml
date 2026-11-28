@@ -7,7 +7,6 @@ on:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +16,9 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-      - name: Build with Maven
+      - name: Build order-service
         working-directory: order-service
+        run: ./mvnw -B verify
+      - name: Build warehouse-service
+        working-directory: warehouse-service
         run: ./mvnw -B verify
