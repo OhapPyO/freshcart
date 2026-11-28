@@ -3,7 +3,9 @@ TRUNCATE TABLE order_item, orders, delivery_slot, product, users RESTART IDENTIT
 INSERT INTO users (creation_date, deleted, update_time, updater_id, email, first_name, last_name, password, role)
 VALUES (now(), false, now(), 0, 'admin@freshcart.test', 'Ada', 'Admin', '$2a$10$7xQtnqZvGdiqlukbVnIiYeH9gyfqV9xTDN91V6YqxY5q744e9X2xi', 'ADMIN'),
        (now(), false, now(), 0, 'customer1@freshcart.test', 'Cas', 'One', '$2a$10$7xQtnqZvGdiqlukbVnIiYeH9gyfqV9xTDN91V6YqxY5q744e9X2xi', 'CUSTOMER'),
-       (now(), false, now(), 0, 'customer2@freshcart.test', 'Cor', 'Two', '$2a$10$7xQtnqZvGdiqlukbVnIiYeH9gyfqV9xTDN91V6YqxY5q744e9X2xi', 'CUSTOMER');
+       (now(), false, now(), 0, 'customer2@freshcart.test', 'Cor', 'Two', '$2a$10$7xQtnqZvGdiqlukbVnIiYeH9gyfqV9xTDN91V6YqxY5q744e9X2xi', 'CUSTOMER'),
+       (now(), false, now(), 0, 'user1@freshcart.test', 'User', 'One', '$2a$10$7xQtnqZvGdiqlukbVnIiYeH9gyfqV9xTDN91V6YqxY5q744e9X2xi', 'CUSTOMER'),
+       (now(), false, now(), 0, 'user2@freshcart.test', 'User', 'Two', '$2a$10$7xQtnqZvGdiqlukbVnIiYeH9gyfqV9xTDN91V6YqxY5q744e9X2xi', 'CUSTOMER');
 
 INSERT INTO product (creation_date, deleted, update_time, updater_id, name, price, stock, version)
 VALUES (now(), false, now(), 0, 'Milk', 1.20, 1000, 0),
