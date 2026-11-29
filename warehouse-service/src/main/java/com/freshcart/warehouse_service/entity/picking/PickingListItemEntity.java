@@ -25,4 +25,10 @@ public class PickingListItemEntity extends BaseEntity {
         this.productId = productId;
         this.quantity = quantity;
     }
+
+    public PickingListItemEntity(long productId, int quantity, PickingListEntity pickingList) {
+        this.productId = productId;
+        this.quantity = quantity;
+        this.pickingList = pickingList;
+    }
 }

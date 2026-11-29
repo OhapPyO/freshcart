@@ -11,6 +11,7 @@ import java.util.List;
 public interface PickingListRepository extends JpaRepository<PickingListEntity,Long> {
 
      PickingListEntity findFirstByIdAndDeletedIsFalse(long id);
+     boolean existsByOrderIdAndDeletedIsFalse(long orderId);
      List<PickingListEntity> findAllByDeletedIsFalse();
      List<PickingListEntity> findAllBySlotIdAndDeletedIsFalse(long slotId);
 }

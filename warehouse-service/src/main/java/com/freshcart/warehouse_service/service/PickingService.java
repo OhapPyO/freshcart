@@ -1,13 +1,20 @@
 package com.freshcart.warehouse_service.service;
 
+import com.freshcart.warehouse_service.data.response.OrderPlacedEvent;
 import com.freshcart.warehouse_service.data.response.PickingResponse;
+import com.freshcart.warehouse_service.entity.picking.PickStatus;
+import com.freshcart.warehouse_service.entity.picking.PickingListEntity;
+import com.freshcart.warehouse_service.entity.picking.PickingListItemEntity;
 import com.freshcart.warehouse_service.repository.PickingListRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PickingService {
@@ -23,5 +30,28 @@ public class PickingService {
             return new ArrayList<>();
         }
         return list;
+    }
+
+    @Transactional
+    public void createPickingList(OrderPlacedEvent event) {
+        boolean duplicateOrder = pickingListRepository.existsByOrderIdAndDeletedIsFalse(event.getId());
+        if (duplicateOrder) {
+            log.info("OrderPlacedEvent already exists for orderId: {}", event.getId());
+            return;
+        }
+        PickingListEntity pickingList = new PickingListEntity(event.getId(), event.getSlot(), PickStatus.TO_PICK);
+
+        List<PickingListItemEntity> pickingListItem = new ArrayList<>();
+        event.getOrderItems().forEach(orderItem -> {
+            pickingListItem.add(new PickingListItemEntity(orderItem.getId(),
+                    (int) orderItem.getValue(),
+                    pickingList));
+
+        });
+        log.info("OrderPlacedEvent created for orderId: {}", event.getId());
+
+        pickingList.setItems(pickingListItem);
+        pickingListRepository.save(pickingList);
+        log.info("picking list created for order {} with {} items", event.getId(), pickingListItem.size());
     }
 }

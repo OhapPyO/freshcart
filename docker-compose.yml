@@ -25,10 +25,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/warehouse
       SPRING_DATASOURCE_USERNAME: freshcart
       SPRING_DATASOURCE_PASSWORD: ${password}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9093
     ports:
       - "8082:8082"
   postgres:
@@ -42,6 +45,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     ports:
       - "5432:5432"
 
@@ -84,3 +90,6 @@ services:
 
       # Required for a single node cluster
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+volumes:
+  postgres-data:
