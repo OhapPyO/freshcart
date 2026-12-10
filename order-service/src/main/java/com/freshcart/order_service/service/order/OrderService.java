@@ -2,6 +2,7 @@ package com.freshcart.order_service.service.order;
 
 import com.freshcart.order_service.data.request.OrderItemRequest;
 import com.freshcart.order_service.data.request.OrderRequest;
+import com.freshcart.order_service.data.response.OrderCancelledEvent;
 import com.freshcart.order_service.data.response.OrderItemResponse;
 import com.freshcart.order_service.data.response.OrderPlacedEvent;
 import com.freshcart.order_service.data.response.OrderResponse;
@@ -43,7 +44,7 @@ public class OrderService {
 
     //<editor-fold desc="Create Order">
     @Transactional
-    public OrderResponse createOrder(OrderRequest request,String email) {
+    public OrderResponse createOrder(OrderRequest request, String email) {
 
         // IF REQUEST IS NULL OR THERE IS NULL OBJECT OR DUPLICATE PRODUCT -> ERROR
         checkDuplicateProductInorder(request);
@@ -82,12 +83,12 @@ public class OrderService {
         order.setTotalPrice(totalPrice);
         order.setOrderItems(orderItems);
 
-        orderRepository.save(order);
+//        orderRepository.save(order);
         List<IdLong> orderItemForPlaceEvent = orderItems.stream().map(
                 m -> new IdLong(m.getProduct().getId(), m.getQuantity())
         ).toList();
 
-        eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(),orderSlot.getId(),orderItemForPlaceEvent));
+        eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), orderSlot.getId(), orderItemForPlaceEvent));
         return new OrderResponse(order.getId(), order.getOrderStatus(), totalPrice);
     }
 
@@ -206,7 +207,7 @@ public class OrderService {
     @Transactional(readOnly = true)
     public OrderResponse getOrder(long id, String email) {
         OrderEntity order = id == 0 ? null
-                : orderRepository.findFirstByIdAndUserEmailAndDeletedIsFalse(id,email);
+                : orderRepository.findFirstByIdAndUserEmailAndDeletedIsFalse(id, email);
         if (order == null) {
             throw new ResourceNotFoundException("No order found with id " + id);
         }
@@ -245,7 +246,7 @@ public class OrderService {
 
     //<editor-fold desc="Cancel Order">
     @Transactional
-    public void deleteOrder(long orderId,String email) {
+    public void deleteOrder(long orderId, String email) {
         OrderEntity order = orderRepository.
                 findFirstByIdAndUserEmailAndDeletedIsFalseAndOrderStatusNotIn
                         (orderId,
@@ -264,6 +265,7 @@ public class OrderService {
         order.getOrderItems().forEach(m -> {
             m.getProduct().setStock(m.getProduct().getStock() + m.getQuantity());
         });
+        eventPublisher.publishEvent(new OrderCancelledEvent(order.getId()));
     }
     //</editor-fold>
 }
