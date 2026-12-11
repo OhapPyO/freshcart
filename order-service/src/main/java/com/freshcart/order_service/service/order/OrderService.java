@@ -6,6 +6,7 @@ import com.freshcart.order_service.data.response.OrderCancelledEvent;
 import com.freshcart.order_service.data.response.OrderItemResponse;
 import com.freshcart.order_service.data.response.OrderPlacedEvent;
 import com.freshcart.order_service.data.response.OrderResponse;
+import com.freshcart.order_service.data.response.ProductLowStockEvent;
 import com.freshcart.order_service.data.utils.IdLong;
 import com.freshcart.order_service.data.utils.IdName;
 import com.freshcart.order_service.entity.delivery.DeliverySlotEntity;
@@ -41,6 +42,7 @@ public class OrderService {
     private final UserRepository userRepository;
     private final DeliverySlotRepository deliverySlotRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private static final int LOW_STOCK_LIMIT = 5;
 
     //<editor-fold desc="Create Order">
     @Transactional
@@ -89,6 +91,7 @@ public class OrderService {
         ).toList();
 
         eventPublisher.publishEvent(new OrderPlacedEvent(order.getId(), orderSlot.getId(), orderItemForPlaceEvent));
+
         return new OrderResponse(order.getId(), order.getOrderStatus(), totalPrice);
     }
 
@@ -157,8 +160,11 @@ public class OrderService {
         if (product.getStock() < m.getQuantity()) {
             throw new CustomException("Not enough products in stock");
         }
-
-        product.setStock(product.getStock() - m.getQuantity());
+        int stockAfter = product.getStock() - m.getQuantity();
+        if (product.getStock() >= LOW_STOCK_LIMIT && stockAfter < LOW_STOCK_LIMIT) {
+            eventPublisher.publishEvent(new ProductLowStockEvent(product.getId(), product.getName(), stockAfter));
+        }
+        product.setStock(stockAfter);
     }
 
     /**

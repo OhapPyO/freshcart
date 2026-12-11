@@ -15,4 +15,9 @@ public class KafkaConfiguration {
     public NewTopic cancelledOrderTopic() {
         return new NewTopic("order-cancelled", 3, (short) 1);
     }
+
+    @Bean
+    public NewTopic lowStockProductTopic() {
+        return new NewTopic("stock-low", 3, (short) 1);
+    }
 }
