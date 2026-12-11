@@ -90,7 +90,9 @@ Seeded users: `admin@freshcart.test`, `customer1@freshcart.test`, `customer2@fre
 
 | What | Where |
 |---|---|
-| API | http://localhost:8080 |
+| API (Docker) | http://localhost:1010 (8080 when run from IntelliJ) |
+| Warehouse API | http://localhost:8082 |
+| Kafka UI | http://localhost:1011 |
 | PostgreSQL | localhost:5432, database `freshcart` |
 
 ## API
@@ -108,7 +110,7 @@ Seeded users: `admin@freshcart.test`, `customer1@freshcart.test`, `customer2@fre
 Example:
 
 ```bash
-curl -X POST http://localhost:8080/order \
+curl -X POST http://localhost:1010/order \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"slot": 1, "orderItems": [{"quantity": 2, "product": 1}]}'
