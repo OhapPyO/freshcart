@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>FreshCart test</title>
+<style>
+  body { font-family: sans-serif; margin: 16px; max-width: 900px; }
+  section { border: 1px solid #ccc; padding: 8px 12px; margin-bottom: 12px; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #ccc; padding: 2px 8px; }
+  pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; }
+  button { cursor: pointer; }
+</style>
+</head>
+<body>
+<h2>FreshCart test page</h2>
+
+<section>
+  <h3>1. Login</h3>
+  <input id="email" value="user1@freshcart.test" size="30">
+  <input id="password" type="password" placeholder="password">
+  <button onclick="login()">Login</button>
+  <span id="who">not logged in</span>
+</section>
+
+<section>
+  <h3>2. Products and slots</h3>
+  <button onclick="loadProducts()">Load products</button>
+  <button onclick="loadSlots()">Load available slots</button>
+  <div id="products"></div>
+  <div id="slots"></div>
+</section>
+
+<section>
+  <h3>3. Place order</h3>
+  Slot id <input id="slot" value="1" size="4">
+  Items (product:quantity, comma separated) <input id="items" value="2:2,1:1" size="20">
+  <button onclick="placeOrder()">Place order</button>
+</section>
+
+<section>
+  <h3>4. My orders</h3>
+  <button onclick="loadOrders()">Load my orders</button>
+  <div id="orders"></div>
+</section>
+
+<section>
+  <h3>5. Warehouse picking lists</h3>
+  Slot id <input id="pickSlot" value="1" size="4">
+  <button onclick="loadPicking()">Load picking lists</button>
+  <div id="picking"></div>
+</section>
+
+<h3>Last response</h3>
+<pre id="out"></pre>
+
+<script>
+let token = '';
+
+async function call(method, url, body) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const text = await res.text();
+  let data = text;
+  try { data = JSON.parse(text); } catch (e) {}
+  document.getElementById('out').textContent = method + ' ' + url + ' -> ' + res.status + '\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+  return { ok: res.ok, data };
+}
+
+function table(rows, cols, extra) {
+  if (!Array.isArray(rows) || rows.length === 0) return '<p>(none)</p>';
+  let h = '<table><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + (extra ? '<th></th>' : '') + '</tr>';
+  for (const r of rows) {
+    h += '<tr>' + cols.map(c => '<td>' + (typeof r[c] === 'object' && r[c] ? (r[c].name ?? JSON.stringify(r[c])) : r[c]) + '</td>').join('') + (extra ? '<td>' + extra(r) + '</td>' : '') + '</tr>';
+  }
+  return h + '</table>';
+}
+
+async function login() {
+  const r = await call('POST', '/api/auth/login', { email: email.value, password: password.value });
+  if (r.ok) { token = typeof r.data === 'string' ? r.data : (r.data.token ?? ''); who.textContent = 'logged in as ' + email.value; }
+  else who.textContent = 'login failed';
+}
+
+async function loadProducts() {
+  const r = await call('GET', '/api/product');
+  products.innerHTML = table(r.data, ['id', 'name', 'stock', 'price']);
+}
+
+async function loadSlots() {
+  const r = await call('GET', '/api/slot/available/list');
+  slots.innerHTML = table(r.data, ['id', 'startTime', 'endTime', 'maxOrder']);
+}
+
+async function placeOrder() {
+  const orderItems = items.value.split(',').map(p => p.trim()).filter(Boolean).map(p => {
+    const [product, quantity] = p.split(':').map(Number);
+    return { product, quantity };
+  });
+  await call('POST', '/api/order', { slot: Number(slot.value), orderItems });
+}
+
+async function loadOrders() {
+  const r = await call('GET', '/api/order/list');
+  orders.innerHTML = table(r.data, ['id', 'slot', 'orderStatus', 'totalPrice'],
+    o => o.orderStatus === 'CANCELLED' ? '' : '<button onclick="cancelOrder(' + o.id + ')">Cancel</button>');
+}
+
+async function cancelOrder(id) {
+  await call('POST', '/api/order/' + id + '/cancel');
+  await loadOrders();
+}
+
+async function loadPicking() {
+  const r = await call('GET', '/wh/picking/' + pickSlot.value);
+  picking.innerHTML = table(r.data, ['id', 'orderId', 'slotId', 'statusName', 'creationDate']);
+}
+</script>
+</body>
+</html>
