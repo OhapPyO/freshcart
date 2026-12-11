@@ -2,12 +2,16 @@ package com.freshcart.order_service.service.order;
 
 import com.freshcart.order_service.data.request.OrderItemRequest;
 import com.freshcart.order_service.data.request.OrderRequest;
+import com.freshcart.order_service.data.response.OrderCancelledEvent;
 import com.freshcart.order_service.data.response.OrderPlacedEvent;
 import com.freshcart.order_service.entity.delivery.DeliverySlotEntity;
+import com.freshcart.order_service.entity.order.OrderEntity;
+import com.freshcart.order_service.entity.order.OrderItemEntity;
 import com.freshcart.order_service.entity.order.OrderStatus;
 import com.freshcart.order_service.entity.product.ProductEntity;
 import com.freshcart.order_service.entity.user.UserEntity;
 import com.freshcart.order_service.exception.CustomException;
+import com.freshcart.order_service.exception.ResourceNotFoundException;
 import com.freshcart.order_service.repository.orderRepository.OrderRepository;
 import com.freshcart.order_service.repository.productRepository.ProductRepository;
 import com.freshcart.order_service.repository.slotRepository.DeliverySlotRepository;
@@ -17,9 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.stubbing.OngoingStubbing;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
@@ -30,6 +32,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -64,7 +67,6 @@ public class OrderServiceTest {
 
         var ex = assertThrows(CustomException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("Slot is Full", ex.getMessage());
-        System.out.println(ex.getMessage());
         verify(eventPublisher, never()).publishEvent(any());
     }
 
@@ -78,7 +80,6 @@ public class OrderServiceTest {
         String email = "c2test";
         var ex = assertThrows(ValidationException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("Duplicate products in order", ex.getMessage());
-        System.out.println(ex.getMessage());
     }
 
     @Test
@@ -97,7 +98,6 @@ public class OrderServiceTest {
 
         var ex = assertThrows(ValidationException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("you can not order,  because delivering already started ", ex.getMessage());
-        System.out.println(ex.getMessage());
     }
 
     @Test
@@ -125,7 +125,6 @@ public class OrderServiceTest {
         verify(orderRepository).save(any());
         assertEquals(0, product.getStock());
         verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
-        System.out.println(product.getStock());
     }
 
 
@@ -158,6 +157,50 @@ public class OrderServiceTest {
         verify(eventPublisher, never()).publishEvent(any());
     }
 
+    @Test
+    public void deleteOrder_cancelsAndPublishesEvent() {
+        String email = "c2test";
+        ProductEntity product = new ProductEntity("milk", 5, BigDecimal.ONE);
+        OrderEntity order = orderInSlotStartingAt(LocalDateTime.now().plusDays(1), product);
+        when(orderRepository.findFirstByIdAndUserEmailAndDeletedIsFalseAndOrderStatusNotIn(eq(1L), eq(email), any()))
+                .thenReturn(order);
 
+        orderService.deleteOrder(1L, email);
 
+        assertEquals(OrderStatus.CANCELLED, order.getOrderStatus());
+        assertEquals(7, product.getStock());
+        verify(eventPublisher).publishEvent(any(OrderCancelledEvent.class));
+    }
+
+    @Test
+    public void deleteOrder_throwsWhenOrderNotFound() {
+        String email = "c2test";
+        when(orderRepository.findFirstByIdAndUserEmailAndDeletedIsFalseAndOrderStatusNotIn(eq(1L), eq(email), any()))
+                .thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class, () -> orderService.deleteOrder(1L, email));
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    public void deleteOrder_throwsWhenDeliveryStarted() {
+        String email = "c2test";
+        ProductEntity product = new ProductEntity("milk", 5, BigDecimal.ONE);
+        OrderEntity order = orderInSlotStartingAt(LocalDateTime.now().minusHours(1), product);
+        when(orderRepository.findFirstByIdAndUserEmailAndDeletedIsFalseAndOrderStatusNotIn(eq(1L), eq(email), any()))
+                .thenReturn(order);
+
+        var ex = assertThrows(CustomException.class, () -> orderService.deleteOrder(1L, email));
+        assertEquals("You can  not cancel, because delivery already started", ex.getMessage());
+        assertEquals(OrderStatus.ORDER_APPROVED, order.getOrderStatus());
+        assertEquals(5, product.getStock());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+        private OrderEntity orderInSlotStartingAt(LocalDateTime start, ProductEntity product) {
+        DeliverySlotEntity slot = new DeliverySlotEntity(start, start.plusHours(2), 10);
+        OrderEntity order = new OrderEntity(new UserEntity(), slot, OrderStatus.ORDER_APPROVED, BigDecimal.TWO);
+        order.setOrderItems(new ArrayList<>(List.of(new OrderItemEntity(order, product, 2, BigDecimal.ONE))));
+        return order;
+    }
 }

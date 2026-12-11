@@ -14,7 +14,9 @@ import org.springframework.stereotype.Component;
 public class OrderPlacedListener {
 
     private final PickingService pickingService;
-    @KafkaListener(topics = "order-placed")
+
+
+    @KafkaListener(topics = "order-placed", properties = "spring.json.value.default.type=com.freshcart.warehouse_service.data.response.OrderPlacedEvent")
     public void orderPlaced(OrderPlacedEvent orderPlacedEvent) {
         log.info("OrderPlacedEvent received: {}", orderPlacedEvent );
         pickingService.createPickingList(orderPlacedEvent);

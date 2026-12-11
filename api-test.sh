@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-B=http://localhost:8080
+B=${B:-http://localhost:1010}
 J='Content-Type: application/json'
 C=$(docker ps -qf ancestor=postgres:16)
 Q() { docker exec -i "$C" psql -U freshcart -d freshcart -tA "$@"; }

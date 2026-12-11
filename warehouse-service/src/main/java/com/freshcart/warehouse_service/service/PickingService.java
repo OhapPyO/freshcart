@@ -1,5 +1,6 @@
 package com.freshcart.warehouse_service.service;
 
+import com.freshcart.warehouse_service.data.response.OrderCancelledEvent;
 import com.freshcart.warehouse_service.data.response.OrderPlacedEvent;
 import com.freshcart.warehouse_service.data.response.PickingResponse;
 import com.freshcart.warehouse_service.entity.picking.PickStatus;
@@ -53,5 +54,21 @@ public class PickingService {
         pickingList.setItems(pickingListItem);
         pickingListRepository.save(pickingList);
         log.info("picking list created for order {} with {} items", event.getId(), pickingListItem.size());
+    }
+
+    @Transactional
+    public void cancelPickingList(OrderCancelledEvent event) {
+
+        PickingListEntity orderThatMustCancel = pickingListRepository.findFirstByOrderIdAndDeletedIsFalse(event.getId());
+        if (orderThatMustCancel == null) {
+            log.info("OrderCancelledEvent not found for orderId: {}", event.getId());
+            return;
+        }
+        if (orderThatMustCancel.getStatus() ==  PickStatus.CANCELLED) {
+            log.info("OrderCancelledEvent already cancelled: {}", event.getId());
+            return;
+        }
+        orderThatMustCancel.setStatus(PickStatus.CANCELLED);
+        log.info("picking list cancelled for order: {}", event.getId());
     }
 }
