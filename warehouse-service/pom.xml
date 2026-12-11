@@ -95,13 +95,7 @@
 			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
-        <dependency>
-            <groupId>com.freshcart</groupId>
-            <artifactId>order-service</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
-            <scope>test</scope>
-        </dependency>
-    </dependencies>
+       </dependencies>
 
 	<build>
 		<plugins>

@@ -83,7 +83,7 @@ public class OrderService {
         order.setTotalPrice(totalPrice);
         order.setOrderItems(orderItems);
 
-//        orderRepository.save(order);
+        orderRepository.save(order);
         List<IdLong> orderItemForPlaceEvent = orderItems.stream().map(
                 m -> new IdLong(m.getProduct().getId(), m.getQuantity())
         ).toList();
