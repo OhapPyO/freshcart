@@ -67,7 +67,6 @@ public class OrderServiceTest {
 
         var ex = assertThrows(CustomException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("Slot is Full", ex.getMessage());
-        System.out.println(ex.getMessage());
         verify(eventPublisher, never()).publishEvent(any());
     }
 
@@ -81,7 +80,6 @@ public class OrderServiceTest {
         String email = "c2test";
         var ex = assertThrows(ValidationException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("Duplicate products in order", ex.getMessage());
-        System.out.println(ex.getMessage());
     }
 
     @Test
@@ -100,7 +98,6 @@ public class OrderServiceTest {
 
         var ex = assertThrows(ValidationException.class, () -> orderService.createOrder(orderRequest, email));
         assertEquals("you can not order,  because delivering already started ", ex.getMessage());
-        System.out.println(ex.getMessage());
     }
 
     @Test
@@ -128,7 +125,6 @@ public class OrderServiceTest {
         verify(orderRepository).save(any());
         assertEquals(0, product.getStock());
         verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
-        System.out.println(product.getStock());
     }
 
 

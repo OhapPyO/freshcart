@@ -47,8 +47,6 @@ public class OrderRepositoryIT {
         long count = orderRepository.findActiveOrdersCount(slot.getId(), OrderStatus.CANCELLED);
 
         assertEquals(2, count);
-        System.out.println(count);
-
     }
 
     @NonNull
