@@ -4,6 +4,7 @@ import com.freshcart.order_service.data.request.OrderItemRequest;
 import com.freshcart.order_service.data.request.OrderRequest;
 import com.freshcart.order_service.data.response.OrderCancelledEvent;
 import com.freshcart.order_service.data.response.OrderPlacedEvent;
+import com.freshcart.order_service.data.response.ProductLowStockEvent;
 import com.freshcart.order_service.entity.delivery.DeliverySlotEntity;
 import com.freshcart.order_service.entity.order.OrderEntity;
 import com.freshcart.order_service.entity.order.OrderItemEntity;
@@ -125,6 +126,91 @@ public class OrderServiceTest {
         verify(orderRepository).save(any());
         assertEquals(0, product.getStock());
         verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
+    }
+
+
+    @Test
+    public void createOrder_publishesLowStockWhenCrossingLimit() {
+        OrderItemRequest orderItemRequest = new OrderItemRequest(2, 1);
+        List<OrderItemRequest> orderList = new ArrayList<OrderItemRequest>();
+        orderList.add(orderItemRequest);
+        OrderRequest orderRequest = new OrderRequest(1, orderList);
+        String email = "c2test";
+        when(userRepository.findFirstByEmailAndDeletedIsFalse(email)).thenReturn(
+                new UserEntity()
+        );
+        when(deliverySlotRepository.findSlotForUpdate(orderRequest.getSlot())).thenReturn(
+                new DeliverySlotEntity(LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(3), 1
+                ));
+        when(orderRepository.findActiveOrdersCount(orderRequest.getSlot(), OrderStatus.CANCELLED)).thenReturn(0L);
+        ProductEntity product = new ProductEntity(
+                "milk",
+                6,
+                BigDecimal.ONE
+        );
+        when(productRepository.findFirstByIdAndDeletedIsFalse(orderRequest.getOrderItems().getFirst().getProduct())).thenReturn(product);
+
+        orderService.createOrder(orderRequest, email);
+        verify(orderRepository).save(any());
+        assertEquals(4, product.getStock());
+        verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
+        verify(eventPublisher).publishEvent(any(ProductLowStockEvent.class));
+    }
+
+    @Test
+    public void createOrder_noLowStockWhenStockStaysHigh() {
+        OrderItemRequest orderItemRequest = new OrderItemRequest(2, 1);
+        List<OrderItemRequest> orderList = new ArrayList<OrderItemRequest>();
+        orderList.add(orderItemRequest);
+        OrderRequest orderRequest = new OrderRequest(1, orderList);
+        String email = "c2test";
+        when(userRepository.findFirstByEmailAndDeletedIsFalse(email)).thenReturn(
+                new UserEntity()
+        );
+        when(deliverySlotRepository.findSlotForUpdate(orderRequest.getSlot())).thenReturn(
+                new DeliverySlotEntity(LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(3), 1
+                ));
+        when(orderRepository.findActiveOrdersCount(orderRequest.getSlot(), OrderStatus.CANCELLED)).thenReturn(0L);
+        ProductEntity product = new ProductEntity(
+                "milk",
+                60,
+                BigDecimal.ONE
+        );
+        when(productRepository.findFirstByIdAndDeletedIsFalse(orderRequest.getOrderItems().getFirst().getProduct())).thenReturn(product);
+
+        orderService.createOrder(orderRequest, email);
+        verify(orderRepository).save(any());
+        assertEquals(58, product.getStock());
+        verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(ProductLowStockEvent.class));
+    }
+
+    @Test
+    public void createOrder_noLowStockWhenAlreadyLow() {
+        OrderItemRequest orderItemRequest = new OrderItemRequest(2, 1);
+        List<OrderItemRequest> orderList = new ArrayList<OrderItemRequest>();
+        orderList.add(orderItemRequest);
+        OrderRequest orderRequest = new OrderRequest(1, orderList);
+        String email = "c2test";
+        when(userRepository.findFirstByEmailAndDeletedIsFalse(email)).thenReturn(
+                new UserEntity()
+        );
+        when(deliverySlotRepository.findSlotForUpdate(orderRequest.getSlot())).thenReturn(
+                new DeliverySlotEntity(LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(3), 1
+                ));
+        when(orderRepository.findActiveOrdersCount(orderRequest.getSlot(), OrderStatus.CANCELLED)).thenReturn(0L);
+        ProductEntity product = new ProductEntity(
+                "milk",
+                3,
+                BigDecimal.ONE
+        );
+        when(productRepository.findFirstByIdAndDeletedIsFalse(orderRequest.getOrderItems().getFirst().getProduct())).thenReturn(product);
+
+        orderService.createOrder(orderRequest, email);
+        verify(orderRepository).save(any());
+        assertEquals(1, product.getStock());
+        verify(eventPublisher).publishEvent(any(OrderPlacedEvent.class));
+        verify(eventPublisher, never()).publishEvent(any(ProductLowStockEvent.class));
     }
 
 
