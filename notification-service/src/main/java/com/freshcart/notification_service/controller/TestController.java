@@ -15,8 +15,14 @@ public class TestController {
     }
 
     @PostMapping("/hello")
-    public String sendNotification(@RequestParam String text) {
+    public String sendHello(@RequestParam String text) {
         rabbitTemplate.convertAndSend("hello", text);
+        return "sent";
+    }
+
+    @PostMapping("/notify")
+    public String sendNotification(@RequestParam String channel, @RequestParam String text) {
+        rabbitTemplate.convertAndSend("notify", channel, text);
         return "sent";
     }
 }

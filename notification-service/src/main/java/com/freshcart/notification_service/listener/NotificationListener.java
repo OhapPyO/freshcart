@@ -6,10 +6,18 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-public class HelloListener {
+public class NotificationListener {
 
     @RabbitListener(queues = "hello")
     public void onMessage(String text) {
         log.info("Received: {}", text);
+    }
+    @RabbitListener(queues = "notify.email")
+    public void onMessageEmail(String text) {
+        log.info("EMAIL: {}", text);
+    }
+    @RabbitListener(queues = "notify.sms")
+    public void onMessageSms(String text) {
+        log.info("SMS: {}", text);
     }
 }
