@@ -117,6 +117,7 @@ services:
     healthcheck:
       interval: 5s
       retries: 10
+      timeout: 5s
       test: rabbitmq-diagnostics -q ping
     ports:
       - "5672:5672"
