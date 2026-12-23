@@ -2,6 +2,7 @@ package com.freshcart.order_service.controller.orderController;
 
 import com.freshcart.order_service.data.request.OrderRequest;
 import com.freshcart.order_service.data.response.OrderResponse;
+import com.freshcart.order_service.entity.order.OrderStatus;
 import com.freshcart.order_service.service.order.OrderService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -53,6 +54,17 @@ public class OrderController {
     ) {
         orderService.deleteOrder(orderId,jwt.getName());
         return ResponseEntity.ok("Order Was Canceled");
+    }
+
+    @PostMapping("/{orderId}/status")
+    public ResponseEntity changeStatus(
+            @PathVariable(name = "orderId", required = true) long orderId,
+            @RequestParam OrderStatus status
+
+
+    ) {
+        orderService.changeStatus(orderId,status);
+        return ResponseEntity.ok("Order Was changed");
     }
 
 }

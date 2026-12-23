@@ -49,7 +49,9 @@ public class OrderServiceTest {
     @Mock
     private DeliverySlotRepository deliverySlotRepository;
 
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     @Test
     public void createOrder_throwsWhenSlotIsFull() {
         OrderItemRequest orderItemRequest = new OrderItemRequest(1, 1);
@@ -283,10 +285,32 @@ public class OrderServiceTest {
         verify(eventPublisher, never()).publishEvent(any());
     }
 
-        private OrderEntity orderInSlotStartingAt(LocalDateTime start, ProductEntity product) {
+    private OrderEntity orderInSlotStartingAt(LocalDateTime start, ProductEntity product) {
         DeliverySlotEntity slot = new DeliverySlotEntity(start, start.plusHours(2), 10);
         OrderEntity order = new OrderEntity(new UserEntity(), slot, OrderStatus.ORDER_APPROVED, BigDecimal.TWO);
         order.setOrderItems(new ArrayList<>(List.of(new OrderItemEntity(order, product, 2, BigDecimal.ONE))));
         return order;
     }
+
+    @Test
+    public void changeOrderStatus_successful() {
+        ProductEntity product = new ProductEntity("milk", 5, BigDecimal.ONE);
+        OrderEntity order = orderInSlotStartingAt(LocalDateTime.now().plusDays(1), product);
+        order.setOrderStatus(OrderStatus.ON_THE_WAY);
+        when(orderRepository.findFirstByIdAndDeletedIsFalse(1L)).thenReturn(order);
+        orderService.changeStatus(1L, OrderStatus.DELIVERED);
+        assertEquals(OrderStatus.DELIVERED, order.getOrderStatus());
+    }
+
+    @Test
+    public void changeOrderStatus_throwsWhenStatusIsWrong() {
+        ProductEntity product = new ProductEntity("milk", 5, BigDecimal.ONE);
+        OrderEntity order = orderInSlotStartingAt(LocalDateTime.now().plusDays(1), product);
+        order.setOrderStatus(OrderStatus.DELIVERED);
+        when(orderRepository.findFirstByIdAndDeletedIsFalse(1L)).thenReturn(order);
+
+        assertThrows(CustomException.class, () -> orderService.changeStatus(1L, OrderStatus.PACKED));
+        assertEquals(OrderStatus.DELIVERED, order.getOrderStatus());
+    }
+
 }

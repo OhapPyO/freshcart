@@ -15,6 +15,8 @@ import java.util.List;
 public interface OrderRepository extends JpaRepository<OrderEntity, Long> {
 
     OrderEntity findFirstByIdAndUserEmailAndDeletedIsFalse(long orderId, String email);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    OrderEntity findFirstByIdAndDeletedIsFalse(long orderId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     OrderEntity findFirstByIdAndUserEmailAndDeletedIsFalseAndOrderStatusNotIn(long orderId, String userEmail, OrderStatus[] collection);

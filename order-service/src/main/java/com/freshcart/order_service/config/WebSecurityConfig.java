@@ -38,6 +38,7 @@ class WebSecurityConfig {
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authorizeHttpRequests(
                         auth -> auth.requestMatchers("/auth/login/**", "/error").permitAll()
+                                .requestMatchers(HttpMethod.POST,"/order/*/status").hasRole("ADMIN")
                                 .requestMatchers(HttpMethod.POST,"/product").hasRole("ADMIN")
                                 .requestMatchers(HttpMethod.POST, "/auth/register").permitAll()
                                 .anyRequest()

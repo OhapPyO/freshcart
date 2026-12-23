@@ -248,7 +248,27 @@ public class OrderService {
     }
 
     //</editor-fold>
+    @Transactional
+    public void changeStatus(long orderId, OrderStatus newStatus) {
+        OrderEntity order = orderRepository.findFirstByIdAndDeletedIsFalse(orderId);
 
+        if (order == null) {
+            throw new ResourceNotFoundException(
+                    "No order found with id " + orderId
+            );
+        }
+
+        OrderStatus currentStatus = order.getOrderStatus();
+
+        if (!currentStatus.canTransitionTo(newStatus)) {
+            throw new CustomException(
+                    "Invalid order status transition: "
+                            + currentStatus + " -> " + newStatus
+            );
+        }
+
+        order.setOrderStatus(newStatus);
+    }
 
     //<editor-fold desc="Cancel Order">
     @Transactional
